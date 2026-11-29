@@ -491,6 +491,7 @@
                     ctx.font = 'bold 11px sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText('?', 0, 4);
+                    ctx.setLineDash(new Array(1, 0)); // Сбрасываем пунктир обратно в сплошную линию
                     ctx.restore();
                 }
                 continue;
@@ -517,13 +518,25 @@
         }
         ctx.save();
         ctx.strokeStyle = player.hasLaser ? 'rgba(239, 68, 68, 0.7)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.setLineDash(player.hasLaser ? new Array() : new Array(6, 6)); // Лазер — сплошной, база — пунктир
+        ctx.setLineDash(player.hasLaser ? new Array(1, 0) : new Array(6, 6)); // Лазер — сплошной, база — пунктир
         ctx.lineWidth = player.hasLaser ? 2 : 1.5;
         ctx.beginPath();
         ctx.moveTo(player.x + Math.cos(player.angle) * 24, player.y + Math.sin(player.angle) * 24);
         ctx.lineTo(player.x + Math.cos(player.angle) * aimDist, player.y + Math.sin(player.angle) * aimDist);
         ctx.stroke();
         ctx.restore();
+        // Отрисовка самого бойца (игрока)
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+        ctx.fillStyle = thermal ? '#38bdf8' : '#22c55e'; // Зелёный боец (или синий в тепловизоре)
+        ctx.beginPath();
+        ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; // Ствол оружия в руках
+        ctx.fillRect(8, -3, 18, 6);
+        ctx.restore();
+
         if (drone) {
             ctx.save();
             ctx.translate(drone.x, drone.y);
@@ -608,6 +621,8 @@
         TacAudio.init();
         document.getElementById('start-modal').style.display = 'none';
         document.getElementById('game-wrap').classList.add('playing');
+        mouse.x = W / 2; mouse.y = H / 2; // Ставим стартовые координаты прицела в центр экрана
+        window.focus(); // Возвращаем фокус клавиатуры на окно игры после нажатия кнопки
         sector = 1;
         player.hp = 100;
         buildSector(sector);
