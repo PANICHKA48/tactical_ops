@@ -35,7 +35,9 @@
 
     const player = {
         x: 180, y: 600, r: 16, angle: 0, hp: 100, maxHp: 100,
-        ammo: 30, grenades: 2, thermals: 2, drones: 1
+        ammo: 30, grenades: 2, thermals: 2, drones: 1,
+        cash: 0, hasLaser: false, hasSilencer: false // Деньги и купленные модули оружия
+
     };
 
     let walls = [];
@@ -140,6 +142,7 @@
     }
     function updateHud() {
         document.getElementById('hud-hp').textContent = Math.max(0, Math.ceil(player.hp));
+        document.getElementById('hud-cash').textContent = player.cash; // Обновляем баланс денег в HUD
         document.getElementById('hud-lvl').textContent = sector;
         document.getElementById('hud-enemies').textContent = enemies.length;
         const wSpec = WEAPONS[selectedWeapon];
@@ -259,8 +262,10 @@
                 dmg: wSpec.dmg, fromPlayer: true, pierce: wSpec.pierce, life: 70
             });
         }
+        // С глушителем враги слышат выстрел только вблизи (110px вместо 420px)
+        const hearDist = player.hasSilencer ? 110 : 420;
         for (const e of enemies) {
-            if (Math.hypot(e.x - player.x, e.y - player.y) < 420) e.alert = true;
+            if (Math.hypot(e.x - player.x, e.y - player.y) < hearDist) e.alert = true;
         }
         if (player.ammo === 0) triggerReload();
         updateHud();
@@ -395,6 +400,11 @@
         if (enemies.length === 0) evacZone.active = true;
         if (evacZone.active && Math.hypot(player.x - evacZone.x, player.y - evacZone.y) < evacZone.r) {
             running = false;
+            player.cash += 100 + sector * 40; // Начисляем награду за зачистку сектора
+            updateHud();
+            refreshShop();
+            document.getElementById('shop-box').style.display = 'block';
+
             document.getElementById('end-title').textContent = `СЕКТОР ${sector} ЗАЧИЩЕН!`;
             document.getElementById('end-stats').textContent = `Здоровье: ${Math.ceil(player.hp)}% · Эвакуация выполнена`;
             document.getElementById('btn-next').textContent = `В СЕКТОР ${sector + 1}`;
@@ -405,6 +415,10 @@
             document.getElementById('end-stats').textContent = `Пройдено секторов: ${sector - 1}`;
             document.getElementById('btn-next').textContent = 'ЗАНОВО С СЕКТОРА 1';
             sector = 0;
+            // При гибели сбрасываем экипировку рейда и прячем магазин
+            player.cash = 0; player.hasLaser = false; player.hasSilencer = false; player.maxHp = 100;
+            document.getElementById('shop-box').style.display = 'none';
+
             document.getElementById('end-modal').style.display = 'flex';
         }
     }
@@ -458,8 +472,29 @@
         }
 
         for (const e of enemies) {
-            const visible = thermal || e.spotted > now || lineOfSight(player.x, player.y, e.x, e.y);
-            if (!visible) continue;
+            const directSee = lineOfSight(player.x, player.y, e.x, e.y);
+            if (directSee || thermal || e.spotted > now) {
+                e.lastSeen = { x: e.x, y: e.y, angle: e.angle, heavy: e.heavy };
+            }
+            const visible = thermal || e.spotted > now || directSee;
+            if (!visible) {
+                if (e.lastSeen) {
+                    ctx.save();
+                    ctx.translate(e.lastSeen.x, e.lastSeen.y);
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.38)';
+                    ctx.setLineDash(new Array(4, 4)); // Пунктирная обводка последней позиции врага
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('?', 0, 4);
+                    ctx.restore();
+                }
+                continue;
+            }
             ctx.save();
             ctx.translate(e.x, e.y);
             ctx.fillStyle = thermal ? '#ffedd5' : (e.heavy ? '#991b1b' : '#ef4444');
@@ -472,16 +507,22 @@
             ctx.fillRect(6, -3, 16, 6);
             ctx.restore();
         }
-
+        // Линия прицеливания от ствола (пунктир 260px в базе или сплошной красный лазер 650px после покупки)
+        const maxRay = player.hasLaser ? 650 : 260;
+        let aimDist = maxRay;
+        for (let d = 24; d <= maxRay; d += 8) {
+            const px = player.x + Math.cos(player.angle) * d;
+            const py = player.y + Math.sin(player.angle) * d;
+            if (rectCircleHit(px, py, 3)) { aimDist = d; break; } // Останавливаем луч на стене
+        }
         ctx.save();
-        ctx.translate(player.x, player.y);
-        ctx.rotate(player.angle);
-        ctx.fillStyle = thermal ? '#38bdf8' : '#22c55e';
+        ctx.strokeStyle = player.hasLaser ? 'rgba(239, 68, 68, 0.7)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.setLineDash(player.hasLaser ? new Array() : new Array(6, 6)); // Лазер — сплошной, база — пунктир
+        ctx.lineWidth = player.hasLaser ? 2 : 1.5;
         ctx.beginPath();
-        ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(8, -3, 18, 6);
+        ctx.moveTo(player.x + Math.cos(player.angle) * 24, player.y + Math.sin(player.angle) * 24);
+        ctx.lineTo(player.x + Math.cos(player.angle) * aimDist, player.y + Math.sin(player.angle) * aimDist);
+        ctx.stroke();
         ctx.restore();
         if (drone) {
             ctx.save();
@@ -532,7 +573,26 @@
             ctx.fillStyle = 'rgba(56,189,248,0.45)';
             ctx.fill();
         }
-
+        if (running && !aimStick.active) {
+            ctx.save();
+            ctx.translate(mouse.x, mouse.y);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-18, 0); ctx.lineTo(-7, 0);
+            ctx.moveTo(7, 0); ctx.lineTo(18, 0);
+            ctx.moveTo(0, -18); ctx.lineTo(0, -7);
+            ctx.moveTo(0, 7); ctx.lineTo(0, 18);
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 0, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
         requestAnimationFrame(() => { update(); draw(); });
     }
 
@@ -547,6 +607,7 @@
     document.getElementById('btn-start').addEventListener('click', () => {
         TacAudio.init();
         document.getElementById('start-modal').style.display = 'none';
+        document.getElementById('game-wrap').classList.add('playing');
         sector = 1;
         player.hp = 100;
         buildSector(sector);
@@ -611,5 +672,39 @@
     };
     canvas.addEventListener('touchend', endTouch);
     canvas.addEventListener('touchcancel', endTouch);
+    // Обновление доступности и цен карточек в магазине между секторами
+    function refreshShop() {
+        document.getElementById('shop-cash').textContent = player.cash;
+        document.getElementById('desc-laser').textContent = player.hasLaser ? 'УСТАНОВЛЕНО ✔' : 'Длинный луч · $150';
+        document.getElementById('desc-silencer').textContent = player.hasSilencer ? 'УСТАНОВЛЕНО ✔' : 'Тихие выстрелы · $200';
+        document.getElementById('desc-armor').textContent = `Макс. HP: ${player.maxHp} · $120`;
+        document.getElementById('buy-laser').disabled = player.hasLaser || player.cash < 150;
+        document.getElementById('buy-silencer').disabled = player.hasSilencer || player.cash < 200;
+        document.getElementById('buy-armor').disabled = player.cash < 120;
+        document.getElementById('buy-medkit').disabled = player.cash < 80 || player.hp >= player.maxHp;
+        document.getElementById('buy-nade').disabled = player.cash < 70;
+        document.getElementById('buy-therm').disabled = player.cash < 90;
+    }
+
+    // Покупки в магазине
+    document.getElementById('buy-laser').addEventListener('click', () => {
+        if (player.cash >= 150 && !player.hasLaser) { player.cash -= 150; player.hasLaser = true; updateHud(); refreshShop(); }
+    });
+    document.getElementById('buy-silencer').addEventListener('click', () => {
+        if (player.cash >= 200 && !player.hasSilencer) { player.cash -= 200; player.hasSilencer = true; updateHud(); refreshShop(); }
+    });
+    document.getElementById('buy-armor').addEventListener('click', () => {
+        if (player.cash >= 120) { player.cash -= 120; player.maxHp += 25; player.hp += 25; updateHud(); refreshShop(); }
+    });
+    document.getElementById('buy-medkit').addEventListener('click', () => {
+        if (player.cash >= 80 && player.hp < player.maxHp) { player.cash -= 80; player.hp = Math.min(player.maxHp, player.hp + 50); updateHud(); refreshShop(); }
+    });
+    document.getElementById('buy-nade').addEventListener('click', () => {
+        if (player.cash >= 70) { player.cash -= 70; player.grenades++; updateHud(); refreshShop(); }
+    });
+    document.getElementById('buy-therm').addEventListener('click', () => {
+        if (player.cash >= 90) { player.cash -= 90; player.thermals++; updateHud(); refreshShop(); }
+    });
+
     draw();
 })();

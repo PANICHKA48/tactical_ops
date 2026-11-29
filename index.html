@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TACTICAL OPS — Тактический Штурм</title>
-    <link rel="stylesheet" href="style.css?v=1">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="game-wrap">
@@ -14,7 +14,7 @@
     <div id="hud-top">
         <div class="stat-pill hp">❤️ <span id="hud-hp">100</span></div>
         <div class="stat-pill sector">🎯 Сектор <span id="hud-lvl">1</span> · Врагов: <span id="hud-enemies">0</span></div>
-        <div class="stat-pill ammo">🔫 <span id="hud-ammo">30/30</span></div>
+        <div class="stat-pill cash">💰 $<span id="hud-cash">0</span></div>
     </div>
 
     <!-- Нижняя панель гаджетов (ПК и телефон) -->
@@ -60,11 +60,41 @@
     <div id="end-modal" class="modal">
         <h2 id="end-title">СЕКТОР ЗАЧИЩЕН</h2>
         <p id="end-stats" class="sub"></p>
+        <!-- Магазин снабжения и модулей оружия между секторами -->
+        <div class="loadout-box" id="shop-box">
+            <div class="loadout-title">🛒 СНАБЖЕНИЕ И ТЮНИНГ (Баланс: $<span id="shop-cash">0</span>)</div>
+            <div class="weapon-grid" id="shop-grid">
+                <button class="w-card" id="buy-laser">
+                    <b>🔴 Лазерный прицел</b>
+                    <span id="desc-laser">Длинный луч · $150</span>
+                </button>
+                <button class="w-card" id="buy-silencer">
+                    <b>🔇 Глушитель</b>
+                    <span id="desc-silencer">Тихие выстрелы · $200</span>
+                </button>
+                <button class="w-card" id="buy-armor">
+                    <b>🛡️ Бронепластина</b>
+                    <span id="desc-armor">+25 Макс. HP · $120</span>
+                </button>
+                <button class="w-card" id="buy-medkit">
+                    <b>💊 Аптечка</b>
+                    <span>Лечит +50 HP · $80</span>
+                </button>
+                <button class="w-card" id="buy-nade">
+                    <b>💣 Граната +1</b>
+                    <span>Боекомплект · $70</span>
+                </button>
+                <button class="w-card" id="buy-therm">
+                    <b>🌡️ Заряд ТПВ</b>
+                    <span>Тепловизор +1 · $90</span>
+                </button>
+            </div>
+        </div>
         <button class="start-btn" id="btn-next">ДАЛЕЕ</button>
     </div>
 </div>
 
 <script src="audio.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
