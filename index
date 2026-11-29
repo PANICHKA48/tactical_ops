@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TACTICAL OPS — Тактический Штурм</title>
+    <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхний HUD -->
+    <div id="hud-top">
+        <div class="stat-pill hp">❤️ <span id="hud-hp">100</span></div>
+        <div class="stat-pill sector">🎯 Сектор <span id="hud-lvl">1</span> · Врагов: <span id="hud-enemies">0</span></div>
+        <div class="stat-pill ammo">🔫 <span id="hud-ammo">30/30</span></div>
+    </div>
+
+    <!-- Нижняя панель гаджетов (ПК и телефон) -->
+    <div id="gadgets-bar">
+        <button class="gadget-btn" id="btn-reload" title="Перезарядка [R]">🔄 R</button>
+        <button class="gadget-btn" id="btn-grenade" title="Граната [G]">💣 <span id="cnt-grenade">2</span></button>
+        <button class="gadget-btn" id="btn-thermal" title="Тепловизор [T]">🌡️ <span id="cnt-thermal">2</span></button>
+        <button class="gadget-btn" id="btn-drone" title="Дрон-разведчик [F]">🛸 <span id="cnt-drone">1</span></button>
+    </div>
+
+    <!-- Модалка выбора экипировки / старта -->
+    <div id="start-modal" class="modal" style="display:flex;">
+        <h1>⚡ TACTICAL OPS</h1>
+        <p class="sub">Вид сверху · Зачистка секторов · Экипировка</p>
+
+        <div class="loadout-box">
+            <div class="loadout-title">Выберите основное оружие:</div>
+            <div class="weapon-grid" id="weapon-select">
+                <button class="w-card active" data-w="ar">
+                    <b>Автомат</b>
+                    <span>30 патр · Быстрый темп</span>
+                </button>
+                <button class="w-card" data-w="sg">
+                    <b>Дробовик</b>
+                    <span>6 патр · Мощная дробь</span>
+                </button>
+                <button class="w-card" data-w="sr">
+                    <b>Снайперка</b>
+                    <span>5 патр · Пробивает всё</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="controls-hint">
+            <b>ПК:</b> WASD — движение · Мышь — прицел/огонь · R — перезарядка · G — граната · T — тепловизор · F — дрон<br>
+            <b>Телефон:</b> Левый стик — шаг · Правый стик — прицел и стрельба
+        </div>
+
+        <button class="start-btn" id="btn-start">НАЧАТЬ РЕЙД</button>
+    </div>
+
+    <!-- Модалка конца рейда / победы -->
+    <div id="end-modal" class="modal">
+        <h2 id="end-title">СЕКТОР ЗАЧИЩЕН</h2>
+        <p id="end-stats" class="sub"></p>
+        <button class="start-btn" id="btn-next">ДАЛЕЕ</button>
+    </div>
+</div>
+
+<script src="audio.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
